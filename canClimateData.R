@@ -178,10 +178,11 @@ Init <- function(sim) {
   ## separate intermediate outputs from raw inputs, to reduce file conflicts on shared drives
   climatePath <- file.path(inputPath(sim), "climate") |> checkPath(create = TRUE) |> asPath(1)
   # climatePath <- file.path(inputPath(sim), "climate", Par$.studyAreaName) |> checkPath(create = TRUE) |> asPath(1)
-  climatePathOut <- if (is.null(P(sim)$outputDir) || is.na(P(sim)$outputDir)) {
-    file.path(outputPath(sim), "climate") |> checkPath(create = TRUE) |> asPath(1)
-  } else {
+  sharedOut <- !(is.null(P(sim)$outputDir) || is.na(P(sim)$outputDir))
+  climatePathOut <- if (sharedOut) {
     file.path(P(sim)$outputDir) |> checkPath(create = TRUE) |> asPath(1)
+  } else {
+    file.path(outputPath(sim), "climate") |> checkPath(create = TRUE) |> asPath(1)
   }
 
   if (is.na(P(sim)$.studyAreaName)) {
@@ -229,7 +230,9 @@ Init <- function(sim) {
     currentModuleName = "canClimateData"
   ) |>
     Cache(
-      omitArgs = c("srcdir", "dstdir"),
+      ## dstdir is keyed only for a shared outputDir: omitted, an entry made with the per-run
+      ## default would be hit and its files restored under outputPath(sim), leaving outputDir unused
+      omitArgs = c("srcdir", if (!sharedOut) "dstdir"),
       ## a new data release replaces the archives behind the same arguments
       .cacheExtra = climateData::climateDataRelease()$release_id,
       useCloud = Par$.useCloud

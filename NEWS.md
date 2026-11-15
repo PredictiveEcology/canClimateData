@@ -17,6 +17,7 @@
 - `historicalClimateYears` now defaults to `1991:2025` (was `1991:2022`). Default runs use the
   2023-2025 data, so their historical climate layers change.
 - Fixed: with caching on, the climate raster files kept the layer names `prepClimateLayers()` gave them (e.g. `MDC_historical_1991`); only the objects had the new names (`year1991`). `Init()` now writes the new names into the files it does not rewrite, in place (`terra::update()`), once, so no second copy is made.
+- Fixed: with `outputDir` set, the cached climate preparation still ignored the output folder, so a cache entry made with the per-run folder was hit and its rasters were restored under each run's `outputPath()`, not in `outputDir`. `outputDir` is now part of the cache key when set; the default (per-run folder) is unchanged.
 
 # canClimateData 1.1.1
 
