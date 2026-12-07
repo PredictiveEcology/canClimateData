@@ -158,17 +158,20 @@ writeLayerNamesInPlace <- function(rasters) {
   })
 }
 
-## Write each raster to a new file so the file carries the updated layer names.
+## Write each raster to a new file so the file carries the updated layer names: beside its
+## source, or in `dir` when given.
 ## Multi-layer stacks are written band-interleaved in 256 x 256 tiles, the layout climateData#33
 ## proposes for climateData::prepClimateLayers() (its `climateStackGdalOptions()`), so reading one
 ## year's layer does not decompress every layer. With GDAL's default (pixel-interleaved 1-row
 ## strips), that read took 1.6 s instead of 0.04 s for a 90-layer, 1000 x 1000 test stack.
 writeUpdatedLayerNames <- function(rasters,
                                    gdal = c("INTERLEAVE=BAND", "TILED=YES",
-                                            "BLOCKXSIZE=256", "BLOCKYSIZE=256")) {
+                                            "BLOCKXSIZE=256", "BLOCKYSIZE=256"),
+                                   dir = NULL) {
   lapply(rasters, function(x) {
-    terra::writeRaster(x, .suffix(terra::sources(x), "updated"), overwrite = TRUE,
-                       gdal = if (terra::nlyr(x) > 1) gdal)
+    f <- .suffix(terra::sources(x), "updated")
+    if (!is.null(dir)) f <- file.path(dir, basename(f))
+    terra::writeRaster(x, f, overwrite = TRUE, gdal = if (terra::nlyr(x) > 1) gdal)
   })
 }
 
@@ -283,7 +286,14 @@ Init <- function(sim) {
     historicalClimateRasters <- writeLayerNamesInPlace(historicalClimateRasters)
   }
   if ("projected" %in% toRewrite) {
-    projectedClimateRasters <- writeUpdatedLayerNames(projectedClimateRasters) |> Cache()
+    ## each hindcast run samples its own years: write them in the run's own folder, laid out as
+    ## prepClimateLayers() lays out dstdir. Beside the source, in a shared `outputDir`, every
+    ## run would write the same file name, and the next run's sample would overwrite this one.
+    runClimatePath <- file.path(outputPath(sim), "climate",
+                                climateData::climateDataRelease()$release_id) |>
+      checkPath(create = TRUE)
+    projectedClimateRasters <- writeUpdatedLayerNames(projectedClimateRasters,
+                                                      dir = runClimatePath) |> Cache()
   } else {
     projectedClimateRasters <- writeLayerNamesInPlace(projectedClimateRasters)
   }
