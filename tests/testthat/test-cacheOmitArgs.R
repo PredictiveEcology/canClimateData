@@ -39,3 +39,17 @@ test_that("Init(): the cached prepClimateLayers() call is keyed on the climate d
   expect_length(calls, 1L)
   expect_identical(eval(calls[[1]]$.cacheExtra), climateData::climateDataRelease()$release_id)
 })
+
+## climateData >= 3.0.0 has a 1 arcmin and a 3 arcmin data release, chosen by
+## options(climateData.resolution) (1 arcmin unless set). Their files have the same names, so the
+## cache key must tell them apart, or one resolution's cached layers come back for the other.
+test_that("Init(): the cache key of prepClimateLayers() differs between 1 and 3 arcmin", {
+  exprs <- parse(file.path(moduleRoot, paste0(moduleName, ".R")), keep.source = FALSE)
+  calls <- unlist(lapply(exprs, cacheCallsOf, fn = "prepClimateLayers"), recursive = FALSE)
+  expect_length(calls, 1L)
+  key <- function(resolution) {
+    withr::with_options(list(climateData.resolution = resolution), eval(calls[[1]]$.cacheExtra))
+  }
+  expect_false(identical(key("1arcmin"), key("3arcmin")))
+  expect_identical(key(NULL), key("1arcmin"))
+})
