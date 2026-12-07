@@ -17,10 +17,10 @@ defineModule(sim, list(
   timeunit = "year",
   citation = list("citation.bib"),
   documentation = deparse(list("README.md", "canClimateData.Rmd")),
-  reqdPkgs = list("archive", "digest", "geodata", "googledrive", "httr2", "purrr",
+  reqdPkgs = list("archive", "digest", "geodata", "httr2", "purrr",
                   "R.utils", "sf", "spatialEco", "terra",
                   "dbplyr", # needed for prepClimateLayers
-                  "PredictiveEcology/climateData@development (>= 2.2.3.9012)",
+                  "PredictiveEcology/climateData@development (>= 2.3.0)",
                   "PredictiveEcology/fireSenseUtils@development (>= 0.0.5.9046)",
                   "PredictiveEcology/LandR@development (>= 1.1.0.9064)",
                   "PredictiveEcology/reproducible@development (>= 3.2.1.9060)",
@@ -202,7 +202,7 @@ Init <- function(sim) {
 
   climateRasters <- prepClimateLayers(
     climateVarsList = sim$climateVariables,
-    srcdir = climatePath,    ## 'src' is the place for raw inputs, downloaded from Google Drive
+    srcdir = climatePath,    ## 'src' holds raw inputs: the archives climateData downloads
     dstdir = climatePathOut, ## 'dst' is the place for intermediate + final outputs
     gcm = GCM,
     ssp = SSP,

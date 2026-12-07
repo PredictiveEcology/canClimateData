@@ -1,8 +1,10 @@
 # canClimateData (development version)
 
-- Requires climateData >= 2.2.3.9012, whose tile index is the `cna-v7.70-3arcmin` data release:
+- Requires climateData >= 2.3.0, whose tile index is the `cna-v7.70-3arcmin` data release:
   every archive rebuilt with ClimateNA v7.70, historical years to 2025, and radiation (`rsds`)
-  for every year and scenario (climateData#39).
+  for every year and scenario (climateData#39). climateData 2.3.0 downloads the archives over
+  HTTPS from a public bucket on Arbutus, the Digital Research Alliance of Canada's object
+  storage, so the module no longer needs googledrive.
 - The `Cache()` of `prepClimateLayers()` in `Init()` includes `climateDataRelease()$release_id`
   in its key. A new data release replaces the archives behind the same variables, years and
   study area; without it, layers built from the earlier archives came back from the cache.
