@@ -63,7 +63,7 @@ download.file(url = "https://img.shields.io/badge/Made%20with-Markdown-1f425f.pn
 Prepare Canadian historic and projected climate data for use with `LandR.CS` and `fireSense.`
 
 Historical and projected climate data were generated using the [`climateData`](https://github.com/PredictiveEcology/climateData) package, which provides wrappers for calling [ClimateNA](https://climatena.ca) [@Wang2016] to generate the climate data on a local machine.
-These datasets were then archived and uploaded to Google Drive, and an SQLite database (shipped with the package) is used to record which datasets are available, and how to retrieve them.
+These datasets were then archived and uploaded to a public bucket on Arbutus, the Digital Research Alliance of Canada's object storage, and an SQLite database (shipped with the package) is used to record which datasets are available, and how to retrieve them.
 
 Currently supports study areas across Canada, for some CMIP6 climate scenarios (see below).
 
