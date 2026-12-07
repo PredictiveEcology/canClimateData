@@ -46,3 +46,21 @@ test_that("hindcast runs sharing outputDir write their projected stacks in their
   runDirs <- file.path(paths, "climate", climateData::climateDataRelease()$release_id)
   expect_identical(normalizePath(dirname(srcs)), normalizePath(runDirs))
 })
+
+## Hindcast runs that share a cache sampled their own years, but the cached rewrite of the
+## projected stack gave every run the first run's sample: reproducible digested two subsets of
+## one file, with the same layer names, the same (fixed in reproducible 3.2.1.9094). Runs in
+## different folders have different keys anyway (the folder is an argument), so these share one.
+test_that("hindcast runs with different seeds and a shared cache keep their own samples", {
+  withr::local_options(reproducible.useCache = TRUE, reproducible.useNewDigestAlgorithm = 2,
+                       reproducible.cachePath = withr::local_tempdir())
+  path <- withr::local_tempdir()
+  vals <- lapply(1:2, function(i) {
+    withr::with_seed(i, {
+      sim <- runInit(path = path, projectedType = "hindcast",
+                     params = list(projectedClimateYears = 2011:2040))
+    })
+    terra::values(sim$projectedClimateRasters$MDC)
+  })
+  expect_false(identical(vals[[1]], vals[[2]]))
+})
