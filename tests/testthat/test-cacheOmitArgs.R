@@ -40,7 +40,7 @@ test_that("Init(): the cached prepClimateLayers() call is keyed on the climate d
   expect_identical(eval(calls[[1]]$.cacheExtra), climateData::climateDataRelease()$release_id)
 })
 
-## climateData >= 2.3.0.9000 has a 1 arcmin and a 3 arcmin data release, chosen by
+## climateData >= 3.0.0 has a 1 arcmin and a 3 arcmin data release, chosen by
 ## options(climateData.resolution) (1 arcmin unless set). Their files have the same names, so the
 ## cache key must tell them apart, or one resolution's cached layers come back for the other.
 test_that("Init(): the cache key of prepClimateLayers() differs between 1 and 3 arcmin", {

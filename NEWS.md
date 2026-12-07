@@ -1,6 +1,6 @@
 # canClimateData (development version)
 
-- Requires climateData >= 2.3.0.9000 (climateData#45), whose default data are the 1 arcmin
+- Requires climateData >= 3.0.0 (climateData#45), whose default data are the 1 arcmin
   release (`cna-v7.70-1arcmin`; cells about 1.85 km north to south). Default runs build their
   climate layers from it, so the layers change; the data release is in the `Cache()` key, so 3
   arcmin layers already in the cache are not reused. Downloads to `inputPath(sim)/climate` are
