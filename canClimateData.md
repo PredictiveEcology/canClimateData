@@ -1,6 +1,6 @@
 ---
 title: "canClimateData Manual"
-subtitle: "v.1.1.1.9001"
+subtitle: "v.1.1.1.9002"
 date: "Last updated: 2026-12-07"
 output:
   bookdown::html_document2:
@@ -42,6 +42,9 @@ Prepare Canadian historic and projected climate data for use with `LandR.CS` and
 
 Historical and projected climate data were generated using the [`climateData`](https://github.com/PredictiveEcology/climateData) package, which provides wrappers for calling [ClimateNA](https://climatena.ca) [@Wang2016] to generate the climate data on a local machine.
 These datasets were then archived and uploaded to a public bucket on Arbutus, the Digital Research Alliance of Canada's object storage, and an SQLite database (shipped with the package) is used to record which datasets are available, and how to retrieve them.
+
+climateData has two data releases: 1 arcmin (the default; cells about 1.85 km north to south) and 3 arcmin, whose archives are about 6 times smaller.
+To use the 3 arcmin release, set `options(climateData.resolution = "3arcmin")` in the R session that runs the simulation.
 
 Currently supports study areas across Canada, for some CMIP6 climate scenarios (see below).
 
