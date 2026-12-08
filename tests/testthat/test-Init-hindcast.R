@@ -49,7 +49,7 @@ test_that("hindcast runs sharing outputDir write their projected stacks in their
 
 ## Hindcast runs that share a cache sampled their own years, but the cached rewrite of the
 ## projected stack gave every run the first run's sample: reproducible digested two subsets of
-## one file, with the same layer names, the same (fixed in reproducible 3.2.1.9094). Runs in
+## one file, with the same layer names, the same (fixed in reproducible 3.2.1.9095). Runs in
 ## different folders have different keys anyway (the folder is an argument), so these share one.
 test_that("hindcast runs with different seeds and a shared cache keep their own samples", {
   withr::local_options(reproducible.useCache = TRUE, reproducible.useNewDigestAlgorithm = 2,

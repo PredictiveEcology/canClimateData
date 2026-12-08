@@ -23,7 +23,7 @@
   shared `outputDir` every run wrote the same file and the next run's sample overwrote it.
 - Fixed: hindcast runs sharing a cache (and an output folder) got the first run's sampled years,
   whatever their seed: reproducible gave two subsets of one file, with the same layer names, the
-  same digest. Requires reproducible >= 3.2.1.9094, which fixes it
+  same digest. Requires reproducible >= 3.2.1.9095, which fixes it
   (PredictiveEcology/reproducible#697).
 
 # canClimateData 1.1.1
