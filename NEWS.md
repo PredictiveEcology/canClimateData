@@ -1,3 +1,31 @@
+# canClimateData 1.2.0
+
+- Requires climateData >= 3.0.0 (climateData#45), whose default data are the 1 arcmin
+  release (`cna-v7.70-1arcmin`; cells about 1.85 km north to south). Default runs build their
+  climate layers from it, so the layers change; the data release is in the `Cache()` key, so 3
+  arcmin layers already in the cache are not reused. Downloads to `inputPath(sim)/climate` are
+  about 6 times larger. To keep the 3 arcmin release, set
+  `options(climateData.resolution = "3arcmin")` in the R session that runs the simulation.
+- Requires climateData >= 2.3.0, whose tile index is the `cna-v7.70-3arcmin` data release:
+  every archive rebuilt with ClimateNA v7.70, historical years to 2025, and radiation (`rsds`)
+  for every year and scenario (climateData#39). climateData 2.3.0 downloads the archives over
+  HTTPS from a public bucket on Arbutus, the Digital Research Alliance of Canada's object
+  storage, so the module no longer needs googledrive.
+- The `Cache()` of `prepClimateLayers()` in `Init()` includes `climateDataRelease()$release_id`
+  in its key. A new data release replaces the archives behind the same variables, years and
+  study area; without it, layers built from the earlier archives came back from the cache.
+- `historicalClimateYears` now defaults to `1991:2025` (was `1991:2022`). Default runs use the
+  2023-2025 data, so their historical climate layers change.
+- Fixed: with caching on, the climate raster files kept the layer names `prepClimateLayers()` gave them (e.g. `MDC_historical_1991`); only the objects had the new names (`year1991`). `Init()` now writes the new names into the files it does not rewrite, in place (`terra::update()`), once, so no second copy is made.
+- Fixed: with `outputDir` set, the cached climate preparation still ignored the output folder, so a cache entry made with the per-run folder was hit and its rasters were restored under each run's `outputPath()`, not in `outputDir`. `outputDir` is now part of the cache key when set; the default (per-run folder) is unchanged.
+- Fixed: with `projectedType = "hindcast"`, each run writes its sampled projected stack in its own
+  `outputPath(sim)/climate/<release_id>` folder. It was written beside the source, so with a
+  shared `outputDir` every run wrote the same file and the next run's sample overwrote it.
+- Fixed: hindcast runs sharing a cache (and an output folder) got the first run's sampled years,
+  whatever their seed: reproducible gave two subsets of one file, with the same layer names, the
+  same digest. Requires reproducible >= 3.2.1.9095, which fixes it
+  (PredictiveEcology/reproducible#697).
+
 # canClimateData 1.1.1
 
 - Fixed: `projectedType = "hindcast"` failed in `Init()` with "object 'projected_yrs' not found",

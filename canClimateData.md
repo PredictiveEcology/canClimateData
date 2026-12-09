@@ -1,7 +1,7 @@
 ---
 title: "canClimateData Manual"
-subtitle: "v.1.1.1"
-date: "Last updated: 2026-11-05"
+subtitle: "v.1.2.0"
+date: "Last updated: 2026-12-09"
 output:
   bookdown::html_document2:
     toc: true
@@ -41,7 +41,7 @@ Ian Eddy <ian.eddy@nrcan-rncan.gc.ca> [aut], Alex M Chubaty <achubaty@for-cast.c
 Prepare Canadian historic and projected climate data for use with `LandR.CS` and `fireSense.`
 
 Historical and projected climate data were generated using the [`climateData`](https://github.com/PredictiveEcology/climateData) package, which provides wrappers for calling [ClimateNA](https://climatena.ca) [@Wang2016] to generate the climate data on a local machine.
-These datasets were then archived and uploaded to Google Drive, and an SQLite database (shipped with the package) is used to record which datasets are available, and how to retrieve them.
+These datasets were then archived and uploaded to a public bucket on Arbutus, the Digital Research Alliance of Canada's object storage, and an SQLite database (shipped with the package) is used to record which datasets are available, and how to retrieve them.
 
 Currently supports study areas across Canada, for some CMIP6 climate scenarios (see below).
 
@@ -64,7 +64,7 @@ available("historical")[["years"]]
 ##  [76] 1976 1977 1978 1979 1980 1981 1982 1983 1984 1985 1986 1987 1988 1989 1990
 ##  [91] 1991 1992 1993 1994 1995 1996 1997 1998 1999 2000 2001 2002 2003 2004 2005
 ## [106] 2006 2007 2008 2009 2010 2011 2012 2013 2014 2015 2016 2017 2018 2019 2020
-## [121] 2021 2022 2023 2024
+## [121] 2021 2022 2023 2024 2025
 ```
 
 ``` r
@@ -101,6 +101,14 @@ See the following for climate scenario exploration / comparison:
 - <https://ecoinformatica.net/GCMcompareR.html> [@Fajardo2020];
 - <https://bcgov-env.shinyapps.io/cmip6-NA/> [@Mahony2022];
 - <https://gcmeval.met.no/> [@Parding2020].
+
+### Data resolution
+
+climateData has two data releases: 1 arcmin (cells about 1.85 km north to south) and 3 arcmin, whose archives are about 6 times smaller.
+From version 1.2.0 this module uses the 1 arcmin data by default; versions up to 1.1.1 used 3 arcmin data.
+To go back to 3 arcmin data, set `options(climateData.resolution = "3arcmin")` in the R session that runs the simulation, before `simInit()`.
+The data release is part of the cache key, so layers prepared at one resolution are not reused at the other.
+The 3 arcmin archives were rebuilt with ClimateNA v7.70 and historical years to 2025, so their values can differ slightly from those that version 1.1.1 and earlier prepared.
 
 ### Module inputs and parameters
 
