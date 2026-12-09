@@ -1,4 +1,4 @@
-# canClimateData (development version)
+# canClimateData 1.2.0
 
 - Requires climateData >= 3.0.0 (climateData#45), whose default data are the 1 arcmin
   release (`cna-v7.70-1arcmin`; cells about 1.85 km north to south). Default runs build their
