@@ -1,3 +1,5 @@
+# canClimateData (development version)
+
 # canClimateData 1.2.0
 
 - Requires climateData >= 3.0.0 (climateData#45), whose default data are the 1 arcmin
