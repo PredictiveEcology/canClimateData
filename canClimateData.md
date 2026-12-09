@@ -1,7 +1,7 @@
 ---
 title: "canClimateData Manual"
-subtitle: "v.1.1.1.9003"
-date: "Last updated: 2026-12-07"
+subtitle: "v.1.1.1.9004"
+date: "Last updated: 2026-12-08"
 output:
   bookdown::html_document2:
     toc: true
