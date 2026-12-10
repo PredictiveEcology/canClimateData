@@ -12,19 +12,19 @@ defineModule(sim, list(
     person("Tati", "Micheletti", email = "tati.micheletti@gmail.com", role = "ctb")
   ),
   childModules = character(0),
-  version = list(canClimateData = "1.1.1.9002"),
+  version = list(canClimateData = "1.2.0.9001"),
   timeframe = as.POSIXlt(c(NA, NA)),
   timeunit = "year",
   citation = list("citation.bib"),
   documentation = deparse(list("README.md", "canClimateData.Rmd")),
   loadOrder = list(before = "climateYear"),
-  reqdPkgs = list("archive", "digest", "geodata", "googledrive", "httr2", "purrr",
+  reqdPkgs = list("archive", "digest", "geodata", "httr2", "purrr",
                   "R.utils", "sf", "spatialEco", "terra",
                   "dbplyr", # needed for prepClimateLayers
-                  "PredictiveEcology/climateData@modsForFireSense (>= 2.2.3.9011)",
+                  "PredictiveEcology/climateData@development (>= 3.0.0.9000)",
                   "PredictiveEcology/fireSenseUtils@development (>= 0.0.5.9046)",
                   "PredictiveEcology/LandR@development (>= 1.1.0.9064)",
-                  "PredictiveEcology/reproducible@development (>= 3.2.1.9060)",
+                  "PredictiveEcology/reproducible@development (>= 3.2.1.9095)",
                   "PredictiveEcology/SpaDES.core@development (>= 3.2.1.9070)",
                   "PredictiveEcology/SpaDES.tools@development (>= 2.0.4.9002)"),
   parameters = rbind(
@@ -39,7 +39,7 @@ defineModule(sim, list(
     defineParameter("historicalClimatePeriod", "character", c("1951_1980", "1981_2010"), NA, NA,
                     paste("period to use for historical climate normals",
                           "if `climateVariables` not supplied.")),
-    defineParameter("historicalClimateYears", "numeric", 1991:2022, NA, NA,
+    defineParameter("historicalClimateYears", "numeric", 1991:2025, NA, NA,
                     paste("range of years captured by the historical climate data",
                           "if `climateVariables` not supplied.")),
     defineParameter("outputDir", "character", NA_character_, NA, NA,
@@ -63,7 +63,7 @@ defineModule(sim, list(
                           "if `climateVariables` not supplied.",
                           "Starts in 2017 because the projected archive for tile 39",
                           "(CNRM-ESM2-1 ssp370) lacks 2013-2016, and observed climate",
-                          "now covers 1901-2024, so earlier projections are not needed.")),
+                          "now covers 1901-2025, so earlier projections are not needed.")),
     defineParameter("projectedType", "character", "forecast", NA, NA,
                     paste("one of 'forecast' or 'hindcast' to prepare either projected future,",
                           "or sampled historical data for hindcast studies, respectively.")),
@@ -153,7 +153,9 @@ doEvent.canClimateData = function(sim, eventTime, eventType) {
 ## the renamed layers, so both are written. With caching on, `reproducible::Cache()` restores a
 ## file-backed SpatRaster's layer names from its cache tags, so only `projectedClimateRasters`
 ## under hindcast is written: it is subset with replacement (repeated, out-of-order layers),
-## which `Cache()` cannot reliably restore when the layer count is unchanged.
+## which `Cache()` cannot reliably restore when the layer count is unchanged. The tags are in the
+## cache, not in the files, so the stacks that are not rewritten get their names written into
+## their files in place (`writeLayerNamesInPlace()`).
 climateRastersToRewrite <- function(projectedType,
                                     useCache = getOption("reproducible.useCache", TRUE)) {
   if (isFALSE(as.logical(useCache))) return(c("historical", "projected"))
@@ -189,17 +191,34 @@ climateVarsForRecord <- function(climateVariables, record, simYears) {
   })
 }
 
-## Write each raster to a new file so the file carries the updated layer names.
+## Write each raster's layer names into the file behind it, in place (no copy), when the file's
+## names differ; a file already carrying them is not touched, so it changes once, on the first
+## run, and later cache keys that digest it stay the same. In-memory rasters and rasters from
+## several files are left as they are.
+writeLayerNamesInPlace <- function(rasters) {
+  lapply(rasters, function(x) {
+    src <- terra::sources(x)
+    if (length(src) == 1 && nzchar(src) && !identical(names(terra::rast(src)), names(x))) {
+      terra::update(x, names = TRUE)
+    }
+    x
+  })
+}
+
+## Write each raster to a new file so the file carries the updated layer names: beside its
+## source, or in `dir` when given.
 ## Multi-layer stacks are written band-interleaved in 256 x 256 tiles, the layout climateData#33
 ## proposes for climateData::prepClimateLayers() (its `climateStackGdalOptions()`), so reading one
 ## year's layer does not decompress every layer. With GDAL's default (pixel-interleaved 1-row
 ## strips), that read took 1.6 s instead of 0.04 s for a 90-layer, 1000 x 1000 test stack.
 writeUpdatedLayerNames <- function(rasters,
                                    gdal = c("INTERLEAVE=BAND", "TILED=YES",
-                                            "BLOCKXSIZE=256", "BLOCKYSIZE=256")) {
+                                            "BLOCKXSIZE=256", "BLOCKYSIZE=256"),
+                                   dir = NULL) {
   lapply(rasters, function(x) {
-    terra::writeRaster(x, .suffix(terra::sources(x), "updated"), overwrite = TRUE,
-                       gdal = if (terra::nlyr(x) > 1) gdal)
+    f <- .suffix(terra::sources(x), "updated")
+    if (!is.null(dir)) f <- file.path(dir, basename(f))
+    terra::writeRaster(x, f, overwrite = TRUE, gdal = if (terra::nlyr(x) > 1) gdal)
   })
 }
 
@@ -232,10 +251,11 @@ Init <- function(sim) {
   ## separate intermediate outputs from raw inputs, to reduce file conflicts on shared drives
   climatePath <- file.path(inputPath(sim), "climate") |> checkPath(create = TRUE) |> asPath(1)
   # climatePath <- file.path(inputPath(sim), "climate", Par$.studyAreaName) |> checkPath(create = TRUE) |> asPath(1)
-  climatePathOut <- if (is.null(P(sim)$outputDir) || is.na(P(sim)$outputDir)) {
-    file.path(outputPath(sim), "climate") |> checkPath(create = TRUE) |> asPath(1)
-  } else {
+  sharedOut <- !(is.null(P(sim)$outputDir) || is.na(P(sim)$outputDir))
+  climatePathOut <- if (sharedOut) {
     file.path(P(sim)$outputDir) |> checkPath(create = TRUE) |> asPath(1)
+  } else {
+    file.path(outputPath(sim), "climate") |> checkPath(create = TRUE) |> asPath(1)
   }
 
   if (is.na(P(sim)$.studyAreaName)) {
@@ -272,7 +292,7 @@ Init <- function(sim) {
 
   climateRasters <- prepClimateLayers(
     climateVarsList = climateVars,
-    srcdir = climatePath,    ## 'src' is the place for raw inputs, downloaded from Google Drive
+    srcdir = climatePath,    ## 'src' holds raw inputs: the archives climateData downloads
     dstdir = climatePathOut, ## 'dst' is the place for intermediate + final outputs
     gcm = GCM,
     ssp = SSP,
@@ -282,7 +302,14 @@ Init <- function(sim) {
     rasterToMatch = sim$rasterToMatch,
     currentModuleName = "canClimateData"
   ) |>
-    Cache(omitArgs = c("srcdir", "dstdir"), useCloud = Par$.useCloud) ## TODO: improve use of cache
+    Cache(
+      ## dstdir is keyed only for a shared outputDir: omitted, an entry made with the per-run
+      ## default would be hit and its files restored under outputPath(sim), leaving outputDir unused
+      omitArgs = c("srcdir", if (!sharedOut) "dstdir"),
+      ## a new data release replaces the archives behind the same arguments
+      .cacheExtra = climateData::climateDataRelease()$release_id,
+      useCloud = Par$.useCloud
+    ) ## TODO: improve use of cache
 
   ## rename list elements and layers to match expected names downstream
   names(climateRasters) <- names(sim$climateVariables)
@@ -321,15 +348,24 @@ Init <- function(sim) {
   }
   ## save updated layer names to disk where `Cache()` won't restore them;
   ## see `climateRastersToRewrite()` above for why.
-  ## TODO: with caching on, forecast rasters are not rewritten, so their files keep the old layer
-  ##       names; only the objects (and anything restored from the cache) have the new ones.
   toRewrite <- climateRastersToRewrite(P(sim)$projectedType)
   if ("historical" %in% toRewrite) {
     ## only when caching is off, so no `Cache()` here
     historicalClimateRasters <- writeUpdatedLayerNames(historicalClimateRasters)
+  } else {
+    historicalClimateRasters <- writeLayerNamesInPlace(historicalClimateRasters)
   }
   if ("projected" %in% toRewrite) {
-    projectedClimateRasters <- writeUpdatedLayerNames(projectedClimateRasters) |> Cache()
+    ## each hindcast run samples its own years: write them in the run's own folder, laid out as
+    ## prepClimateLayers() lays out dstdir. Beside the source, in a shared `outputDir`, every
+    ## run would write the same file name, and the next run's sample would overwrite this one.
+    runClimatePath <- file.path(outputPath(sim), "climate",
+                                climateData::climateDataRelease()$release_id) |>
+      checkPath(create = TRUE)
+    projectedClimateRasters <- writeUpdatedLayerNames(projectedClimateRasters,
+                                                      dir = runClimatePath) |> Cache()
+  } else {
+    projectedClimateRasters <- writeLayerNamesInPlace(projectedClimateRasters)
   }
 
   sim$historicalClimateRasters <- historicalClimateRasters

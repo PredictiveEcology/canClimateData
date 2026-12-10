@@ -1,7 +1,7 @@
 ---
 title: "canClimateData Manual"
-subtitle: "v.1.1.1.9001"
-date: "Last updated: 2026-11-16"
+subtitle: "v.1.2.0.9000"
+date: "Last updated: 2026-12-09"
 output:
   bookdown::html_document2:
     toc: true
@@ -41,7 +41,7 @@ Ian Eddy <ian.eddy@nrcan-rncan.gc.ca> [aut], Alex M Chubaty <achubaty@for-cast.c
 Prepare Canadian historic and projected climate data for use with `LandR.CS` and `fireSense.`
 
 Historical and projected climate data were generated using the [`climateData`](https://github.com/PredictiveEcology/climateData) package, which provides wrappers for calling [ClimateNA](https://climatena.ca) [@Wang2016] to generate the climate data on a local machine.
-These datasets were then archived and uploaded to Google Drive, and an SQLite database (shipped with the package) is used to record which datasets are available, and how to retrieve them.
+These datasets were then archived and uploaded to a public bucket on Arbutus, the Digital Research Alliance of Canada's object storage, and an SQLite database (shipped with the package) is used to record which datasets are available, and how to retrieve them.
 
 Currently supports study areas across Canada, for some CMIP6 climate scenarios (see below).
 
@@ -64,7 +64,7 @@ available("historical")[["years"]]
 ##  [76] 1976 1977 1978 1979 1980 1981 1982 1983 1984 1985 1986 1987 1988 1989 1990
 ##  [91] 1991 1992 1993 1994 1995 1996 1997 1998 1999 2000 2001 2002 2003 2004 2005
 ## [106] 2006 2007 2008 2009 2010 2011 2012 2013 2014 2015 2016 2017 2018 2019 2020
-## [121] 2021 2022 2023 2024
+## [121] 2021 2022 2023 2024 2025
 ```
 
 ``` r
@@ -102,6 +102,14 @@ See the following for climate scenario exploration / comparison:
 - <https://bcgov-env.shinyapps.io/cmip6-NA/> [@Mahony2022];
 - <https://gcmeval.met.no/> [@Parding2020].
 
+### Data resolution
+
+climateData has two data releases: 1 arcmin (cells about 1.85 km north to south) and 3 arcmin, whose archives are about 6 times smaller.
+From version 1.2.0 this module uses the 1 arcmin data by default; versions up to 1.1.1 used 3 arcmin data.
+To go back to 3 arcmin data, set `options(climateData.resolution = "3arcmin")` in the R session that runs the simulation, before `simInit()`.
+The data release is part of the cache key, so layers prepared at one resolution are not reused at the other.
+The 3 arcmin archives were rebuilt with ClimateNA v7.70 and historical years to 2025, so their values can differ slightly from those that version 1.1.1 and earlier prepared.
+
 ### Module inputs and parameters
 
 #### Input objects
@@ -125,12 +133,6 @@ See `?climateData::prepClimateLayers` for examples constructing a custom `climat
    <td style="text-align:left;"> climateVariables </td>
    <td style="text-align:left;"> list </td>
    <td style="text-align:left;"> a list, named by climate variable using `'projected_'` or `'historical_'` prefixes, with each list element containing a list of three arguments: `vars` - the raw variables used to derive the target variable; `fun` - the quoted function used to derive the target variable, where `'quote(calcAsIs)'` denotes target variables that ARE the raw variable; and `dots` - additional arguments passed to `fun`. See `.inputObjects` for examples of how to build this object, and `?climateData::prepClimateLayers` for how it is used. The GCM, SSP, and selected years, whether projected or historical, are set by module parameters and must be identical for all variables. See also &lt;https://climatena.ca/Help2#_var&gt; for all available climate variables. </td>
-   <td style="text-align:left;"> NA </td>
-  </tr>
-  <tr>
-   <td style="text-align:left;"> climateYearRecord </td>
-   <td style="text-align:left;"> data.table </td>
-   <td style="text-align:left;"> Optional, for rerunning this module on a finished run whose simulation years are not calendar years (e.g. NRV): that run's record (`simYear`, `climateYear`) of the climate year used in each simulation year, from the `climateYear` module. When supplied, those climate years, not `times`, are checked against the years this module prepares. In a normal run `climateYear` writes it after this module's `init`, so it is not read. </td>
    <td style="text-align:left;"> NA </td>
   </tr>
   <tr>
@@ -218,7 +220,7 @@ Table \@ref(tab:moduleParams-canClimateData) shows the full list of module param
    <td style="text-align:left;"> NA </td>
    <td style="text-align:left;"> NA </td>
    <td style="text-align:left;"> NA </td>
-   <td style="text-align:left;"> Directory path for prepared climate data rasters. User should specify a shared directory (e.g., when running multiple simulation replicates) to avoid multiple copies of the climate data. If not specified by the user, a subdirectory of the simulation output directory will be used (i.e., `file.path(outputPath(sim), 'climate')`. Event cache keys hold this value as given, so a different folder is a different key, and a machine-specific prefix is part of it. To let the same folder match on another machine, pass `reproducible::asPath(dir, nParentDirs)`: the key then holds only `dir`'s last `nParentDirs + 1` components, e.g. `asPath(dir, 2)` for `&lt;hindcast&gt;/&lt;ELF&gt;/climate`. </td>
+   <td style="text-align:left;"> Directory path for prepared climate data rasters. User should specify a shared directory (e.g., when running multiple simulation replicates) to avoid multiple copies of the climate data. If not specified by the user, a subdirectory of the simulation output directory will be used (i.e., `file.path(outputPath(sim), 'climate')`. </td>
    <td style="text-align:left;"> TRUE </td>
   </tr>
   <tr>
@@ -233,10 +235,10 @@ Table \@ref(tab:moduleParams-canClimateData) shows the full list of module param
   <tr>
    <td style="text-align:left;"> projectedClimateYears </td>
    <td style="text-align:left;"> numeric </td>
-   <td style="text-align:left;"> 2017, 20.... </td>
+   <td style="text-align:left;"> 2011, 20.... </td>
    <td style="text-align:left;"> NA </td>
    <td style="text-align:left;"> NA </td>
-   <td style="text-align:left;"> range of years captured by the projected climate data if `climateVariables` not supplied. Starts in 2017 because the projected archive for tile 39 (CNRM-ESM2-1 ssp370) lacks 2013-2016, and observed climate now covers 1901-2024, so earlier projections are not needed. </td>
+   <td style="text-align:left;"> range of years captured by the projected climate data if `climateVariables` not supplied. </td>
    <td style="text-align:left;"> TRUE </td>
   </tr>
   <tr>

@@ -1,11 +1,39 @@
 # canClimateData (development version)
 
+- Requires climateData >= 3.0.0.9000, the first with `checkCalendarYears()`.
 - Requires SpaDES.core >= 3.2.1.9070. A rerun reads the years it serves from `inputs(sim)$loadTime`; before SpaDES.core #527 the rows of objects passed to `simInit(objects = )` held seconds (e.g. 85836672000 for 2720), so the rerun asked the record for years it does not have.
 - `outputDir` may be a `reproducible::asPath(dir, nParentDirs)`: the event cache keys then hold only the last `nParentDirs + 1` components of the folder, so a cache built on one machine matches on another where the folder has a different prefix, while a different folder (e.g. another hindcast) still gives a different key. A plain path is keyed in full, as before. Nothing in the module changed; the parameter description says how to pass it.
 - Rerunning this module on a finished run whose years are not calendar years (NRV), with that run's `climateYearRecord` (from the climateYear module), now prepares the climate years the record holds for the simulation years the rerun serves (the load times of its inputs, `inputs(sim)`, which `alreadyRun` sets to the finished run's save times), not the years in `climateVariables` or `historicalClimateYears`/`projectedClimateYears`. Variables by period, and `calcCumMDC` ones (which need consecutive years), keep their years. `times` are not checked as calendar years then. `climateYearRecord` is a new optional input; in a normal run climateYear writes it after this module's `init`, and `loadOrder` keeps that order.
-- `climateData` is now required from its modsForFireSense branch (>= 2.2.3.9011). `checkCalendarYears()` is only there; climateData development reached 2.2.3.9011 without it, so the old floor installed a climateData whose `init` failed with "could not find function".
-- `projectedClimateYears` now defaults to 2017:2100 instead of 2011:2100. The projected archive for tile 39 (CNRM-ESM2-1 ssp370) has no 2013-2016 files, and observed climate now covers 1901-2024, so projections before 2017 are not needed.
+- `projectedClimateYears` now defaults to 2017:2100 instead of 2011:2100. The projected archive for tile 39 (CNRM-ESM2-1 ssp370) has no 2013-2016 files, and observed climate now covers 1901-2025, so projections before 2017 are not needed.
 - `init` now stops, before preparing any climate data, when the run's start is outside the climate years this module is asked for (`historicalClimateYears` and `projectedClimateYears`, 1991 to 2100 by default), for example the model years 0-10 that `setupProject()` gives without `times`. With a supplied `climateVariables`, whose years are not known here, it stops when the start is not a calendar year from 1901 to 2100. The check is `climateData::checkCalendarYears()` (climateData >= 2.2.3.9009); the message says how to proceed. The run may end after the last year.
+
+# canClimateData 1.2.0
+
+- Requires climateData >= 3.0.0 (climateData#45), whose default data are the 1 arcmin
+  release (`cna-v7.70-1arcmin`; cells about 1.85 km north to south). Default runs build their
+  climate layers from it, so the layers change; the data release is in the `Cache()` key, so 3
+  arcmin layers already in the cache are not reused. Downloads to `inputPath(sim)/climate` are
+  about 6 times larger. To keep the 3 arcmin release, set
+  `options(climateData.resolution = "3arcmin")` in the R session that runs the simulation.
+- Requires climateData >= 2.3.0, whose tile index is the `cna-v7.70-3arcmin` data release:
+  every archive rebuilt with ClimateNA v7.70, historical years to 2025, and radiation (`rsds`)
+  for every year and scenario (climateData#39). climateData 2.3.0 downloads the archives over
+  HTTPS from a public bucket on Arbutus, the Digital Research Alliance of Canada's object
+  storage, so the module no longer needs googledrive.
+- The `Cache()` of `prepClimateLayers()` in `Init()` includes `climateDataRelease()$release_id`
+  in its key. A new data release replaces the archives behind the same variables, years and
+  study area; without it, layers built from the earlier archives came back from the cache.
+- `historicalClimateYears` now defaults to `1991:2025` (was `1991:2022`). Default runs use the
+  2023-2025 data, so their historical climate layers change.
+- Fixed: with caching on, the climate raster files kept the layer names `prepClimateLayers()` gave them (e.g. `MDC_historical_1991`); only the objects had the new names (`year1991`). `Init()` now writes the new names into the files it does not rewrite, in place (`terra::update()`), once, so no second copy is made.
+- Fixed: with `outputDir` set, the cached climate preparation still ignored the output folder, so a cache entry made with the per-run folder was hit and its rasters were restored under each run's `outputPath()`, not in `outputDir`. `outputDir` is now part of the cache key when set; the default (per-run folder) is unchanged.
+- Fixed: with `projectedType = "hindcast"`, each run writes its sampled projected stack in its own
+  `outputPath(sim)/climate/<release_id>` folder. It was written beside the source, so with a
+  shared `outputDir` every run wrote the same file and the next run's sample overwrote it.
+- Fixed: hindcast runs sharing a cache (and an output folder) got the first run's sampled years,
+  whatever their seed: reproducible gave two subsets of one file, with the same layer names, the
+  same digest. Requires reproducible >= 3.2.1.9095, which fixes it
+  (PredictiveEcology/reproducible#697).
 
 # canClimateData 1.1.1
 
